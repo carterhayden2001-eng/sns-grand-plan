@@ -171,6 +171,14 @@ body.adding #map{cursor:crosshair}
 <li><b>Bigger markets.</b> The FDD stores are mostly small towns; our sites are in bigger metros. This is the least tested part of the model.</li>
 <li><b>Survival.</b> A test on 117 open and closed stores showed the model does not predict which stores close. Closures clustered by operator and market.<span class="tag m">Carter's model</span></li>
 </ul>
+<h4>Limits of the sales model</h4>
+<ul><li><b>No real store sales to test against.</b> The FDD does not publish store-level sales, so the model is calibrated to FDD averages and spreads. The best check is Google review counts as a stand-in for customers (r = 0.56).<span class="tag m">Carter's model</span></li>
+<li><b>Bigger markets did worse on survival.</b> In our closures test, 62% of sampled stores in metros over 1 million closed, against 47% in smaller markets, and the model scored closed stores slightly higher than survivors. The plan leans on bigger markets.<span class="tag m">Carter's model</span></li>
+<li><b>Our sites sit well above the system.</b> Traditional median is $1,679,142 and Franchise Partner average $2,089,652 (FDD Item 19). Most of our sites come in at $2.0M to $2.8M, which stretches the model past the small-town stores it was built on.<span class="tag s">Sourced</span></li>
+<li><b>The traffic curve was not fit to sales.</b> The 0.6 exponent was set so predictions spread like the FDD stores do, and the 32,700 traffic cap is the busiest road in our 42-store sample.<span class="tag e">Estimate</span></li>
+<li><b>Half drive-by, half destination is one assumption.</b> The 50% pass-by share comes from a general fast food traffic study, not Steak 'n Shake data. Moving it to 30% or 70% changes the rankings.<span class="tag s">Sourced</span><span class="tag e">Estimate</span></li>
+<li><b>Judgment calls add up.</b> Corner, signal and exit bonuses (10% to 12%) and site-visit adjustments (+10% Edgewood SW, -10% Williams) can move a site by $200,000 or more.<span class="tag e">Estimate</span></li>
+<li><b>Best use:</b> ranking sites against each other. It is less reliable for an exact dollar figure.</li></ul>
 <h4>Other cautions</h4>
 <ul><li><b>Old data.</b> Some traffic counts are from 2010 to 2021. The E Euclid listing is from 2018. All land prices come from broker listings and are unconfirmed.</li>
 <li><b>Placeholders.</b> The Ankeny store location, building assessed value, and ramp-up are placeholders.</li></ul>
