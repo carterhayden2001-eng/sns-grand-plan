@@ -68,6 +68,9 @@ header .sub{font-size:13px;opacity:.9}
 .plan .big span{font:500 14px Inter,sans-serif;opacity:.8;margin-left:6px}
 .plan .rows{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:10px;font-size:13.5px}
 .plan .rows b{font-weight:600;text-align:right}
+.vseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#f1ece6;border-radius:12px;padding:4px;margin-bottom:10px}
+.vseg button{border:0;background:transparent;border-radius:9px;padding:8px 2px;font-weight:600;font-size:13px;cursor:pointer;min-height:38px}
+.vseg button.on{background:var(--red);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;min-height:38px;cursor:pointer;font-weight:500;font-size:14px}
 .chip:hover{border-color:#bbb}
@@ -136,6 +139,7 @@ body.adding #map{cursor:crosshair}
  <aside id="side" class="panel">
   <button class="tab" id="sideTab" aria-label="Hide or show the site list">&#8249;</button>
   <div class="scroll">
+   <div class="h2">Sales view</div><div class="vseg" id="vseg"></div><div class="muted" id="vdesc" style="margin:-4px 0 12px"></div>
    <div class="plan" id="plan"></div>
    <div class="h2">Show on map</div>
    <div class="chips" id="chips"></div>
@@ -163,6 +167,7 @@ body.adding #map{cursor:crosshair}
 <h4>What the range means</h4>
 <ul><li><b>Base</b> is the middle estimate. Half of stores like it would do better, half worse.<span class="tag m">Carter's model</span></li>
 <li><b>80% range</b> is about 0.77x to 1.29x base. Example, 303 Collins: $1.87M to $3.13M around a $2.42M base.<span class="tag e">Estimate</span></li>
+<li><b>Conservative</b> (the default view on this map) is 85% of base. The Cedar Rapids sites still clear Zach's 8% pref at this level.<span class="tag m">Carter's model</span></li>
 <li><b>Potential</b> is the top of that range, about 1.3x base. That is what "everything goes well" looks like.</li>
 <li>The range comes from the real spread among existing stores (FDD Item 19 quartiles), so it already includes good and bad management.<span class="tag s">Sourced</span></li>
 <li>Our model explains only about 40% of why stores differ. The rest is why the range is wide.<span class="tag e">Estimate</span></li></ul>
@@ -245,6 +250,9 @@ const PHASE_DESC={'1':'Eastern Iowa','2':'Des Moines','3':'Quad Cities, Dubuque,
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const money=v=>'$'+(v/1e6).toFixed(2)+'M';
+const VIEWS={down:{n:'Downside',f:0.773,d:'Low end of the 80% range'},cons:{n:'Conservative',f:0.85,d:'85% of the model'},exp:{n:'Expected',f:1,d:'Model middle (base)'},pot:{n:'Potential',f:1.294,d:'High end of the 80% range'}};
+let view='cons';try{const v=localStorage.getItem('sns_view');if(VIEWS[v])view=v}catch(e){}
+const sv=b=>b*VIEWS[view].f;
 let pins,hidden=new Set(),keepEx=false,selId=null,live={},adding=false,editing=null,tmp=null,query='';
 const BIN=Object.fromEntries(BUILTIN.map(b=>[b.id,b.lat+','+b.lon]));const ok=q=>BIN[q.id]===q.lat+','+q.lon;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({ver:DATA_VER,pins,hidden:[...hidden],keepEx}))}catch(e){}}
@@ -279,13 +287,14 @@ function visible(p){return !hidden.has(p.phase)}
 function drawMarkers(){layer.clearLayers();for(const p of pins){if(!visible(p))continue;const big=p.phase==='4'||p.phase==='5';
  const m=L.circleMarker([p.lat,p.lon],{radius:p.id===selId?12:(big?11:9),color:p.id===selId?'#16181d':(p.alt?col(p.phase):'#fff'),weight:p.id===selId?3:(p.alt?3.5:2.5),fillColor:p.alt?'#fff':col(p.phase),fillOpacity:1,dashArray:p.alt?'4 3':null}).addTo(layer);
  m.bindTooltip(esc(p.name),{direction:'top',offset:[0,-8]});m.on('click',()=>openSite(p.id));markers[p.id]=m}}
-function renderPlan(){const iowa=pins.filter(p=>['1','2','3'].includes(p.phase)&&!p.alt);const tot=iowa.reduce((s,p)=>s+(p.base||0),0);const cap=ph=>(pins.find(p=>p.phase===ph&&p.capacity)||{}).capacity;
- $('plan').innerHTML=`<div class="big">~25<span>stores in the plan</span></div><div class="rows"><span>Iowa, Phases 1 to 3</span><b>${iowa.length} sites</b><span>Phase 4, Omaha</span><b>${esc(cap('4')||'TBD')}</b><span>Phase 5, Minneapolis</span><b>${esc(cap('5')||'TBD')}</b><span>Iowa base sales, all sites</span><b>${tot?money(tot):'-'}</b></div>`}
+function renderPlan(){const iowa=pins.filter(p=>['1','2','3'].includes(p.phase)&&!p.alt);const tot=iowa.reduce((s,p)=>s+(p.base?sv(p.base):0),0);const cap=ph=>(pins.find(p=>p.phase===ph&&p.capacity)||{}).capacity;
+ $('plan').innerHTML=`<div class="big">~25<span>stores in the plan</span></div><div class="rows"><span>Iowa, Phases 1 to 3</span><b>${iowa.length} sites</b><span>Phase 4, Omaha</span><b>${esc(cap('4')||'TBD')}</b><span>Phase 5, Minneapolis</span><b>${esc(cap('5')||'TBD')}</b><span>Iowa sales, ${esc(VIEWS[view].n.toLowerCase())}</span><b>${tot?money(tot):'-'}</b></div>`}
 function renderChips(){const all=phases();const vis=all.filter(p=>!hidden.has(p));const only=vis.filter(p=>!(keepEx&&p==='existing'));
  $('chips').innerHTML=`<button class="chip ${vis.length===all.length?'on':''}" data-only="__all">All</button>`+all.map(ph=>`<button class="chip ${only.length===1&&only[0]===ph&&vis.length<all.length?'on':''}" data-only="${esc(ph)}"><span class="dot" style="background:${col(ph)}"></span>${esc(phShort(ph))}</button>`).join('');$('keepEx').checked=keepEx}
 function renderList(){const q=query.trim().toLowerCase();$('list').innerHTML=phases().map(ph=>{const ps=pins.filter(p=>p.phase===ph&&(!q||p.name.toLowerCase().includes(q)||(p.note||'').toLowerCase().includes(q)));if(!ps.length)return'';
- const sum=ps.filter(p=>!p.alt).reduce((s,p)=>s+(p.base||0),0);return`<div class="grp"><h3><span>${esc(phName(ph))}${PHASE_DESC[ph]?' · '+esc(PHASE_DESC[ph]):''}</span><span>${sum?money(sum):''}</span></h3>`+ps.map(p=>`<div class="site ${p.id===selId?'sel':''}" data-id="${esc(p.id)}" style="${hidden.has(ph)?'opacity:.45':''}"><span class="dot" style="background:${col(ph)}"></span><div><div class="nm">${p.alt?'<span class="or">OR</span> ':''}${esc(p.name)}</div><div class="sm">${p.base?money(p.base)+' base':(p.capacity?'Room for '+esc(p.capacity)+' stores':(p.phase==='existing'?'Open or being built':''))}</div></div></div>`).join('')+'</div>'}).join('')||'<p class="muted">No sites match that search.</p>'}
-function render(){renderPlan();renderChips();renderList();drawMarkers()}
+ const sum=ps.filter(p=>!p.alt).reduce((s,p)=>s+(p.base?sv(p.base):0),0);return`<div class="grp"><h3><span>${esc(phName(ph))}${PHASE_DESC[ph]?' · '+esc(PHASE_DESC[ph]):''}</span><span>${sum?money(sum):''}</span></h3>`+ps.map(p=>`<div class="site ${p.id===selId?'sel':''}" data-id="${esc(p.id)}" style="${hidden.has(ph)?'opacity:.45':''}"><span class="dot" style="background:${col(ph)}"></span><div><div class="nm">${p.alt?'<span class="or">OR</span> ':''}${esc(p.name)}</div><div class="sm">${p.base?money(sv(p.base))+' '+esc(VIEWS[view].n.toLowerCase()):(p.capacity?'Room for '+esc(p.capacity)+' stores':(p.phase==='existing'?'Open or being built':''))}</div></div></div>`).join('')+'</div>'}).join('')||'<p class="muted">No sites match that search.</p>'}
+function renderView(){$('vseg').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}" class="${k===view?'on':''}">${v.n}</button>`).join('');$('vdesc').textContent=VIEWS[view].d+(view==='cons'?' (default)':'')}
+function render(){renderView();renderPlan();renderChips();renderList();drawMarkers()}
 function fit(){const v=pins.filter(visible);if(v.length)map.fitBounds(L.latLngBounds(v.map(p=>[p.lat,p.lon])),{padding:[60,60],paddingTopLeft:[$('side').classList.contains('closed')||innerWidth<760?40:380,40]})}
 function showOnly(ph){hidden=new Set(ph?phases().filter(p=>p!==ph&&!(keepEx&&p==='existing')):[]);save();render();fit()}
 function drawerOpen(open){const d=$('drawer');d.classList.remove('hidden');requestAnimationFrame(()=>d.classList.toggle('closed',!open));$('drawerTab').innerHTML=innerWidth<760?(open?'&#8964;':'&#8963;'):(open?'&#8250;':'&#8249;')}
@@ -294,9 +303,9 @@ function distBlock(p,d,src){if(!d){const c=pins.filter(q=>q.phase==='existing'&&
  const n=nearest(p,d);const line=x=>x?`${mi(x.v[0])} mi drive <span class="muted">(${mn(x.v[1])} min)</span>`:'None nearby';
  return`<div class="stat wide"><div class="k">Nearest existing Steak 'n Shake</div><div class="v">${line(n.ex)}</div><div class="lab">${n.ex?esc(n.ex.q.name):''}</div></div>`+(n.any&&n.ex&&n.any.q.id!==n.ex.q.id?`<div class="stat wide"><div class="k">Nearest store counting our planned sites</div><div class="v">${line(n.any)}</div><div class="lab">${esc(n.any.q.name)}</div></div>`:'')+`<div class="lab" style="grid-column:1/-1">${esc(src)}</div>`}
 function siteHtml(p,d,src){const facts=p.facts?p.facts.map(([k,v],i)=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join(''):
- (p.base?`<div class="stat"><div class="k">Base sales, year</div><div class="v">${money(p.base)}</div><div class="lab">${p.builtin?"Carter's model":'Your estimate'}</div></div>`:'')+(p.traffic?`<div class="stat ${p.base?'':'wide'}"><div class="k">Traffic (cars a day)</div><div class="v sm">${esc(p.traffic.split(';')[0])}</div><div class="lab">${p.traffic.includes(';')?esc(p.traffic.split(';').slice(1).join(';').trim()):''}</div></div>`:'');
+ (p.base?`<div class="stat"><div class="k">Sales a year, ${esc(VIEWS[view].n.toLowerCase())}</div><div class="v">${money(sv(p.base))}</div><div class="lab">${p.builtin?"Carter's model":'Your estimate'}</div></div>`:'')+(p.traffic?`<div class="stat ${p.base?'':'wide'}"><div class="k">Traffic (cars a day)</div><div class="v sm">${esc(p.traffic.split(';')[0])}</div><div class="lab">${p.traffic.includes(';')?esc(p.traffic.split(';').slice(1).join(';').trim()):''}</div></div>`:'');
  return`<div class="dh"><button class="x" data-act="close" aria-label="Close">&times;</button><span class="pill" style="background:${col(p.phase)}">${esc(phName(p.phase))}${PHASE_DESC[p.phase]?' · '+esc(PHASE_DESC[p.phase]):''}</span><h2>${esc(p.name)}</h2>${p.alt||pins.some(q=>q.alt===p.id)?`<div class="hint" style="margin:6px 0">Either/or: we build only one of the Option A, B or C sites for this slot.</div>`:''}<div class="muted">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div></div>
- <div style="padding:4px 16px 16px"><div class="stats">${facts}${distBlock(p,d,src)}</div>
+ <div style="padding:4px 16px 16px"><div class="stats">${facts}${p.base?`<div class="stat wide"><div class="k">Sales range (Carter's model)</div><div class="v sm">Downside ${money(p.base*VIEWS.down.f)} · Conservative ${money(p.base*VIEWS.cons.f)} · Expected ${money(p.base)} · Potential ${money(p.base*VIEWS.pot.f)}</div></div>`:''}${distBlock(p,d,src)}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><a class="btn red" style="text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn" data-act="edit">Edit</button></div>
  ${p.note||p.src?`<details ${p.facts?'open':''}><summary>Notes and sources</summary>${p.note?`<p>${esc(p.note)}</p>`:''}${p.src?`<p class="muted">${esc(p.src)}</p>`:''}</details>`:''}</div>`}
 async function openSite(id){const p=pins.find(x=>x.id===id);if(!p)return;selId=id;if(adding)stopAdding();
@@ -344,6 +353,7 @@ $('drawerTab').onclick=()=>{const d=$('drawer');drawerOpen(d.classList.contains(
 $('sideTab').onclick=()=>sideOpen($('side').classList.contains('closed'));
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-only]');if(!b)return;showOnly(b.dataset.only==='__all'?null:b.dataset.only)});
 $('keepEx').onchange=e=>{keepEx=e.target.checked;const vis=phases().filter(p=>!hidden.has(p)&&p!=='existing');if(vis.length===1)showOnly(vis[0]);else{save();render()}};
+$('vseg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;try{localStorage.setItem('sns_view',view)}catch(x){}render();if(selId)openSite(selId)});
 $('search').oninput=e=>{query=e.target.value;renderList()};
 $('list').addEventListener('click',e=>{const s=e.target.closest('.site');if(!s)return;const p=pins.find(x=>x.id===s.dataset.id);map.setView([p.lat,p.lon],Math.max(map.getZoom(),12));openSite(p.id);if(innerWidth<760)sideOpen(false)});
 $('addBtn').onclick=()=>{selId=null;render();startForm(null);if(innerWidth<760)sideOpen(false)};
