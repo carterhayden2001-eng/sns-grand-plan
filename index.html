@@ -71,6 +71,8 @@ header .sub{font-size:13px;opacity:.9}
 .vseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#f1ece6;border-radius:12px;padding:4px;margin-bottom:10px}
 .vseg button{border:0;background:transparent;border-radius:9px;padding:8px 2px;font-weight:600;font-size:13px;cursor:pointer;min-height:38px}
 .vseg button.on{background:var(--red);color:#fff}
+.dv button{min-height:42px;font-size:13.5px}
+@media(max-width:500px){.dv{grid-template-columns:repeat(2,minmax(0,1fr))}.vseg button{font-size:13px}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;min-height:38px;cursor:pointer;font-weight:500;font-size:14px}
 .chip:hover{border-color:#bbb}
@@ -132,7 +134,7 @@ body.adding #map{cursor:crosshair}
 </style>
 </head>
 <body>
-<header><div style="flex:1"><h1>Steak 'n Shake franchising grand plan</h1><div class="sub">Carter and Zach's rollout map. Tap any pin for the numbers.</div></div><button class="infoBtn" id="infoBtn">Info</button><div class="seg" role="group" aria-label="Map style"><button id="bStreet" class="on">Map</button><button id="bSat">Satellite</button></div></header>
+<header><div style="flex:1"><h1>Steak 'n Shake franchising grand plan</h1><div class="sub">Rollout map. Tap any pin for the numbers.</div></div><button class="infoBtn" id="infoBtn">Info</button><div class="seg" role="group" aria-label="Map style"><button id="bStreet" class="on">Map</button><button id="bSat">Satellite</button></div></header>
 <div class="checker"></div>
 <div id="app">
  <div id="map"></div>
@@ -312,9 +314,9 @@ function beBlock(p){const b=be(p);if(!b)return'';const s=sv(p.base);const m=(s-b
  <div class="lab" style="color:${ok?'#1d6b33':'#a00d24'};font-weight:600">${VIEWS[view].n} sales are ${ok?'above':'below'} break-even by ${Math.abs(Math.round(m*100))}%</div>
  <div class="lab">Land ${money(b.land)} (${esc(p.landLab||'Placeholder')}) · Rent ${money(ECON.lease*b.land)} at 6% · Tax ${money(b.tax)} (${esc(p.taxLab||'Placeholder')})</div></div>`}
 function siteHtml(p,d,src){const facts=p.facts?p.facts.map(([k,v],i)=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join(''):
- (p.base?`<div class="stat"><div class="k">Sales a year, ${esc(VIEWS[view].n.toLowerCase())}</div><div class="v">${money(sv(p.base))}</div><div class="lab">${p.builtin?"Carter's model":'Your estimate'}</div></div>`:'')+(p.traffic?`<div class="stat ${p.base?'':'wide'}"><div class="k">Traffic (cars a day)</div><div class="v sm">${esc(p.traffic.split(';')[0])}</div><div class="lab">${p.traffic.includes(';')?esc(p.traffic.split(';').slice(1).join(';').trim()):''}</div></div>`:'');
+ (p.base?`<div class="stat wide"><div class="k">Sales a year (${p.builtin?"Carter's model":'your estimate'}). Tap to switch:</div><div class="vseg dv" style="margin:6px 0 8px">${Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}" class="${k===view?'on':''}">${v.n}</button>`).join('')}</div><div class="v" style="font-size:26px">${money(sv(p.base))}</div><div class="lab">${esc(VIEWS[view].d)}</div></div>`:'')+(p.traffic?`<div class="stat wide"><div class="k">Traffic (cars a day)</div><div class="v sm">${esc(p.traffic.split(';')[0])}</div><div class="lab">${p.traffic.includes(';')?esc(p.traffic.split(';').slice(1).join(';').trim()):''}</div></div>`:'');
  return`<div class="dh"><button class="x" data-act="close" aria-label="Close">&times;</button><span class="pill" style="background:${col(p.phase)}">${esc(phName(p.phase))}${PHASE_DESC[p.phase]?' · '+esc(PHASE_DESC[p.phase]):''}</span><h2>${esc(p.name)}</h2>${p.alt||pins.some(q=>q.alt===p.id)?`<div class="hint" style="margin:6px 0">Either/or: we build only one of the Option A, B or C sites for this slot.</div>`:''}<div class="muted">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div></div>
- <div style="padding:4px 16px 16px"><div class="stats">${facts}${p.base?`<div class="stat wide"><div class="k">Sales range (Carter's model)</div><div class="v sm">Downside ${money(p.base*VIEWS.down.f)} · Conservative ${money(p.base*VIEWS.cons.f)} · Expected ${money(p.base)} · Potential ${money(p.base*VIEWS.pot.f)}</div></div>`:''}${beBlock(p)}${distBlock(p,d,src)}</div>
+ <div style="padding:4px 16px 16px"><div class="stats">${facts}${beBlock(p)}${distBlock(p,d,src)}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><a class="btn red" style="text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn" data-act="edit">Edit</button></div>
  ${p.note||p.src?`<details ${p.facts?'open':''}><summary>Notes and sources</summary>${p.note?`<p>${esc(p.note)}</p>`:''}${p.src?`<p class="muted">${esc(p.src)}</p>`:''}</details>`:''}</div>`}
 async function openSite(id){const p=pins.find(x=>x.id===id);if(!p)return;selId=id;if(adding)stopAdding();
@@ -353,7 +355,7 @@ async function saveForm(){const name=$('fName').value.trim();const m=$('fLL').va
  const bv=parseFloat($('fBase').value.replace(/[$,]/g,''));const lv=parseFloat($('fLand').value.replace(/[$,]/g,''));const rec={name,lat,lon,phase,traffic,base:isFinite(bv)?bv:null,note:$('fNote').value.trim()};if(isFinite(lv)){rec.land=lv;rec.landLab='Entered by Carter'}
  let id;if(editing){const moved=editing.lat!==lat||editing.lon!==lon;Object.assign(editing,rec);if(moved){editing.builtin=false;editing.src='Moved by Carter'}id=editing.id}else{id='u'+Date.now().toString(36);pins.push({id,...rec,src:'Added by Carter; base sales Estimate'})}
  live={};hidden.delete(phase);save();stopAdding();openSite(id);toast('Saved')}
-$('drawerBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+$('drawerBody').addEventListener('click',e=>{const vb=e.target.closest('[data-v]');if(vb){view=vb.dataset.v;try{localStorage.setItem('sns_view',view)}catch(x){}render();if(selId)openSite(selId);return}const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='close'){selId=null;stopAdding();drawerOpen(false);setTimeout(()=>$('drawer').classList.add('hidden'),300);render()}
  if(a==='edit')startForm(pins.find(p=>p.id===selId));
  if(a==='cancel'){stopAdding();selId?openSite(selId):drawerOpen(false)}
